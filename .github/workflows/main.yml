@@ -1,0 +1,50 @@
+name: Build SignApk
+
+on:
+  push:
+    branches: [ sixteen ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Gradle wrapper
+        run: |
+          if [ ! -f gradlew ]; then
+            if [ -f gradlew.bat ]; then
+              echo "Linux gradlew is missing."
+              echo "Generating wrapper using Gradle."
+              gradle wrapper
+            fi
+          fi
+          chmod +x gradlew
+
+      - name: Build SignApk
+        run: ./gradlew build --no-daemon
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SignApk-build
+          path: |
+            **/build/libs/*.jar
+            **/build/outputs/**/*.apk
+          if-no-files-found: warn
+          retention-days: 14
